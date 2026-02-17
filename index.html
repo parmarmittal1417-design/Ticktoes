@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sun aur Chokdi App</title>
+    <!-- Mobile App Settings -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SunChokdi">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f172a;
+            color: white;
+            touch-action: manipulation;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cell {
+            aspect-ratio: 1/1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: bold;
+            transition: 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cell:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .text-x {
+            color: #f87171;
+            text-shadow: 0 0 15px rgba(248, 113, 113, 0.5);
+        }
+        .text-o {
+            color: #fbbf24;
+            text-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+        }
+
+        .win-glow {
+            background: rgba(34, 197, 94, 0.4) !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .btn-active {
+            background: white !important;
+            color: black !important;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="max-w-xs mx-auto text-center">
+        <h1 class="text-4xl font-bold mb-2 tracking-tighter">Sun <span class="text-gray-500">&</span> Chokdi</h1>
+        <p id="status" class="text-lg text-blue-300 font-medium mb-6">
+            Game Shuru Karein!
+        </p>
+
+        <!-- Mode Select -->
+        <div class="flex bg-white/10 p-1 rounded-xl mb-6 border border-white/10">
+            <button id="m-single" onclick="setMode('single')" class="flex-1 py-2 rounded-lg font-bold btn-active transition">Single</button>
+            <button id="m-pair" onclick="setMode('pair')" class="flex-1 py-2 rounded-lg font-bold transition">Pair</button>
+        </div>
+
+        <!-- Board -->
+        <div class="game-board mb-8">
+            <div class="cell" onclick="handleTap(0)" id="c0"></div>
+            <div class="cell" onclick="handleTap(1)" id="c1"></div>
+            <div class="cell" onclick="handleTap(2)" id="c2"></div>
+            <div class="cell" onclick="handleTap(3)" id="c3"></div>
+            <div class="cell" onclick="handleTap(4)" id="c4"></div>
+            <div class="cell" onclick="handleTap(5)" id="c5"></div>
+            <div class="cell" onclick="handleTap(6)" id="c6"></div>
+            <div class="cell" onclick="handleTap(7)" id="c7"></div>
+            <div class="cell" onclick="handleTap(8)" id="c8"></div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="grid grid-cols-2 gap-4">
+            <button onclick="resetBoard()" class="bg-white/10 hover:bg-white/20 py-4 rounded-2xl font-bold transition border border-white/10">Clear Board</button>
+            <button onclick="shareLink()" class="bg-green-600 hover:bg-green-700 py-4 rounded-2xl font-bold transition">Share App</button>
+        </div>
+    </div>
+
+    <script>
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let turn = "X";
+        let mode = "single";
+        let active = true;
+
+        const wins = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('m-single').classList.toggle('btn-active', m === 'single');
+            document.getElementById('m-pair').classList.toggle('btn-active', m === 'pair');
+            resetBoard();
+        }
+
+        function handleTap(i) {
+            if (!active || board[i]) return;
+            executeMove(i, turn);
+
+            if (!active) return;
+
+            turn = turn === "X" ? "O": "X";
+            updateStatusText();
+
+            if (mode === 'single' && turn === 'O') {
+                setTimeout(cpuLogic, 600);
+            }
+        }
+
+        function executeMove(i, p) {
+            board[i] = p;
+            const el = document.getElementById('c'+i);
+            el.innerText = p;
+            el.classList.add(p === 'X' ? 'text-x': 'text-o');
+            checkGameState();
+        }
+
+        function updateStatusText() {
+            const st = document.getElementById('status');
+            if (mode === 'single') {
+                st.innerText = turn === 'X' ? "Aapki Baari (X)": "Computer soch raha hai...";
+            } else {
+                st.innerText = `Player ${turn} ki baari`;
+            }
+        }
+
+        function cpuLogic() {
+            if (!active) return;
+            // 1. Can win? 2. Need to block? 3. Random
+            let move = findBestMove("O") || findBestMove("X") || randomMove();
+            executeMove(move, "O");
+            if (active) {
+                turn = "X";
+                updateStatusText();
+            }
+        }
+
+        function findBestMove(p) {
+            for (let w of wins) {
+                let vals = w.map(i => board[i]);
+                if (vals.filter(v => v === p).length === 2 && vals.filter(v => v === "").length === 1) {
+                    return w[vals.indexOf("")];
+                }
+            }
+            return null;
+        }
+
+        function randomMove() {
+            let empty = board.map((v, i) => v === "" ? i: null).filter(v => v !== null);
+            return empty[Math.floor(Math.random() * empty.length)];
+        }
+
+        function checkGameState() {
+            for (let w of wins) {
+                if (board[w[0]] && board[w[0]] === board[w[1]] && board[w[0]] === board[w[2]]) {
+                    active = false;
+                    w.forEach(idx => document.getElementById('c'+idx).classList.add('win-glow'));
+                    document.getElementById('status').innerText = board[w[0]] + " Jeet Gaya! 🎉";
+                    return;
+                }
+            }
+            if (!board.includes("")) {
+                active = false;
+                document.getElementById('status').innerText = "Match Draw! 🤝";
+            }
+        }
+
+        function resetBoard() {
+            board = ["",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""];
+            turn = "X";
+            active = true;
+            document.getElementById('status').innerText = "Game Shuru Karein!";
+            document.querySelectorAll('.cell').forEach(c => {
+                c.innerText = "";
+                c.className = "cell";
+            });
+        }
+
+        function shareLink() {
+            const url = window.location.href;
+            const text = "Aaja mere saath Sun & Chokdi khel! Isse phone mein 'Add to Home Screen' karke App ki tarah chalao: " + url;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Sun & Chokdi', text: text, url: url
+                });
+            } else {
+                const el = document.createElement('textarea');
+                el.value = text;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                alert("Link Copy Ho Gaya! WhatsApp par dost ko bhej do.");
+            }
+        }
+    </script>
+</body>
+</html>
